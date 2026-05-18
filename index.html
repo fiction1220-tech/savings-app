@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的儲蓄 App</title>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+  </head>
+  <style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: sans-serif;
+    background-color: #f0f4f8;
+    padding: 20px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 24px;
+    color: #2d6a4f;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  h2 {
+    font-size: 18px;
+    color: #1b4332;
+    margin-bottom: 12px;
+  }
+
+  .card {
+    background-color: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .row p {
+    font-size: 16px;
+    color: #333;
+  }
+
+  .row input {
+    width: 100px;
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    text-align: right;
+  }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    background-color: #2d6a4f;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  button:active {
+    background-color: #1b4332;
+  }
+  .green { color: #2d6a4f; font-weight: bold; }
+  .red   { color: #c0392b; font-weight: bold; }
+</style>
+
+  <body>
+
+  <h1>我的儲蓄 App</h1>
+
+  <div class="card" id="weekSummary" style="display:none;">
+   <h2>📊 上週結算</h2>
+   <div class="row"><p>午餐</p><p id="s-lunch">0 元</p></div>
+   <div class="row"><p>晚餐</p><p id="s-dinner">0 元</p></div>
+   <div class="row"><p>零食</p><p id="s-snack">0 元</p></div>
+   <div class="row"><p>飲料</p><p id="s-drink">0 元</p></div>
+   <div class="row"><p>車錢</p><p id="s-transport">0 元</p></div>
+   <div class="row"><p>娛樂</p><p id="s-fun">0 元</p></div>
+   <hr style="margin: 12px 0; border-color: #eee;">
+   <div class="row"><p><b>總花費</b></p><p id="s-total">0 元</p></div>
+   <div class="row"><p><b>存下來</b></p><p id="s-saved" class="green">0 元</p></div>
+   <div class="row"><p><b>累積資產</b></p><p id="s-asset" class="green">0 元</p></div>
+   <button onclick="closeWeekSummary()">✓ 確認，開始新的一週</button>
+  </div>
+
+  <div class="card">
+    <h2>本週餐費預算</h2>
+    <div class="row">
+      <p>預算金額</p>
+      <input type="number" id="budget" placeholder="0" />
+    </div>
+    <button onclick="setBudget()">設定預算</button>
+  </div>
+
+  <div class="card">
+    <h2>今日花費</h2>
+    <div class="row">
+      <p>午餐</p>
+      <input type="number" id="lunch" placeholder="0" />
+    </div>
+    <div class="row">
+      <p>晚餐</p>
+      <input type="number" id="dinner" placeholder="0" />
+    </div>
+    <div class="row">
+      <p>零食</p>
+      <input type="number" id="snack" placeholder="0" />
+    </div>
+    <div class="row">
+      <p>飲料</p>
+      <input type="number" id="drink" placeholder="0" />
+    </div>
+    <div class="row">
+      <p>車錢</p>
+      <input type="number" id="transport" placeholder="0" />
+    </div>
+    <div class="row">
+      <p>娛樂</p>
+      <input type="number" id="fun" placeholder="0" />
+    </div>
+  </div>
+
+  <button onclick="save()">儲存</button>
+
+  <button onclick="toggleHistory()" 
+    style="background:#52796f; margin-bottom:8px;">
+    📋 查看／編輯本週紀錄
+  </button>
+
+  <div class="card" id="historyCard" style="display:none;">
+    <h2>本週紀錄</h2>
+    <div id="historyList"></div>
+  </div>
+  <div class="card" id="result" style="display:none;">
+    <h2>本日結算</h2>
+    <div class="row">
+      <p>今日總花費</p>
+      <p id="todayTotal">0 元</p>
+    </div>
+    <div class="row">
+      <p>本週已花費</p>
+      <p id="weekSpent">0 元</p>
+    </div>
+    <div class="row">
+      <p>本週剩餘預算</p>
+      <p id="weekRemain">0 元</p>
+    </div>
+  </div>
+  <div style="text-align:center; margin-top: 8px;">
+   <button onclick="clearData()" 
+     style="background:none; color:#999; font-size:14px; padding:8px; box-shadow:none; width:auto;">
+     清除所有資料
+   </button>
+ </div>
+</body>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+  window.onload = function() {
+    // 填入已儲存的預算
+    let savedBudget = localStorage.getItem("weeklyBudget");
+    if (savedBudget) {
+      document.getElementById("budget").value = savedBudget;
+    }
+    // 週一自動顯示上週結算
+    checkWeekSummary();
+  };
+
+  function checkWeekSummary() {
+    let today = new Date().getDay(); // 0=日, 1=一
+    let shown = localStorage.getItem("summaryShownThisWeek");
+    if (today === 1 && !shown) {
+      showWeekSummary();
+    }
+  }
+
+  function showWeekSummary() {
+    let history = JSON.parse(localStorage.getItem("expenseHistory")) || [];
+    if (history.length === 0) return;
+
+    // 各項加總
+    let sum = { lunch:0, dinner:0, snack:0, drink:0, transport:0, fun:0, total:0 };
+    history.forEach(item => {
+      sum.lunch     += item.lunch;
+      sum.dinner    += item.dinner;
+      sum.snack     += item.snack;
+      sum.drink     += item.drink;
+      sum.transport += item.transport;
+      sum.fun       += item.fun;
+      sum.total     += item.total;
+    });
+
+    let budget = Number(localStorage.getItem("weeklyBudget")) || 0;
+    let saved  = budget - sum.total;
+    let asset  = (Number(localStorage.getItem("totalAsset")) || 0) + saved;
+
+    // 填入結算卡片
+    document.getElementById("s-lunch").textContent     = sum.lunch + " 元";
+    document.getElementById("s-dinner").textContent    = sum.dinner + " 元";
+    document.getElementById("s-snack").textContent     = sum.snack + " 元";
+    document.getElementById("s-drink").textContent     = sum.drink + " 元";
+    document.getElementById("s-transport").textContent = sum.transport + " 元";
+    document.getElementById("s-fun").textContent       = sum.fun + " 元";
+    document.getElementById("s-total").textContent     = sum.total + " 元";
+
+    let savedEl = document.getElementById("s-saved");
+    savedEl.textContent = saved + " 元";
+    savedEl.className = saved >= 0 ? "green" : "red";
+
+    let assetEl = document.getElementById("s-asset");
+    assetEl.textContent = asset + " 元";
+    assetEl.className = "green";
+
+    // 暫存資產（確認後才正式寫入）
+    localStorage.setItem("pendingAsset", asset);
+
+    document.getElementById("weekSummary").style.display = "block";
+  }
+
+  function closeWeekSummary() {
+    // 正式寫入資產
+    let asset = localStorage.getItem("pendingAsset");
+    if (asset) localStorage.setItem("totalAsset", asset);
+    // 清除本週花費紀錄
+    localStorage.removeItem("expenseHistory");
+    localStorage.removeItem("pendingAsset");
+    localStorage.setItem("summaryShownThisWeek", "true");
+    document.getElementById("weekSummary").style.display = "none";
+    alert("新的一週開始！加油 💪");
+  }
+
+  function setBudget() {
+    let budget = Number(document.getElementById("budget").value);
+    if (budget <= 0) { alert("請輸入正確的預算金額！"); return; }
+    localStorage.setItem("weeklyBudget", budget);
+    // 每次設定新預算時重置「本週已顯示結算」的標記
+    localStorage.removeItem("summaryShownThisWeek");
+    alert("預算設定成功：" + budget + " 元");
+  }
+
+  function save() {
+    let data = {
+      lunch:     Number(document.getElementById("lunch").value) || 0,
+      dinner:    Number(document.getElementById("dinner").value) || 0,
+      snack:     Number(document.getElementById("snack").value) || 0,
+      drink:     Number(document.getElementById("drink").value) || 0,
+      transport: Number(document.getElementById("transport").value) || 0,
+      fun:       Number(document.getElementById("fun").value) || 0,
+      date:      new Date().toLocaleDateString("zh-TW")
+    };
+
+    let total = data.lunch + data.dinner + data.snack +
+                data.drink + data.transport + data.fun;
+
+    let history = JSON.parse(localStorage.getItem("expenseHistory")) || [];
+    history.push({ ...data, total: total });
+    localStorage.setItem("expenseHistory", JSON.stringify(history));
+
+    let weekSpent = history.reduce((sum, item) => sum + item.total, 0);
+    let budget = Number(localStorage.getItem("weeklyBudget")) || 0;
+    let remain = budget - weekSpent;
+
+    document.getElementById("result").style.display = "block";
+    document.getElementById("todayTotal").textContent = total + " 元";
+    document.getElementById("weekSpent").textContent  = weekSpent + " 元";
+
+    let remainEl = document.getElementById("weekRemain");
+    remainEl.textContent = remain + " 元";
+    remainEl.className = remain >= 0 ? "green" : "red";
+  }
+
+  function clearData() {
+    if (confirm("確定要清除所有資料嗎？")) {
+      localStorage.clear();
+      alert("資料已清除！");
+      location.reload();
+    }
+  }
+  
+  function toggleHistory() {
+    let card = document.getElementById("historyCard");
+    if (card.style.display === "none") {
+      card.style.display = "block";
+      renderHistory();
+    } else {
+      card.style.display = "none";
+    }
+  }
+
+  function renderHistory() {
+    let history = JSON.parse(localStorage.getItem("expenseHistory")) || [];
+    let list = document.getElementById("historyList");
+
+    if (history.length === 0) {
+      list.innerHTML = "<p style='color:#999;text-align:center;'>尚無紀錄</p>";
+      return;
+    }
+
+    let labels = { lunch:"午餐", dinner:"晚餐", snack:"零食",
+                   drink:"飲料", transport:"車錢", fun:"娛樂" };
+
+    list.innerHTML = history.map((item, index) => `
+      <div style="border-bottom:1px solid #eee; padding: 10px 0;">
+        <p style="font-weight:bold; margin-bottom:6px;">📅 ${item.date}　合計 ${item.total} 元</p>
+        ${Object.keys(labels).map(key => `
+          <div class="row" style="margin-bottom:4px;">
+            <p style="font-size:14px;">${labels[key]}</p>
+            <div>
+              <input type="number" id="edit-${index}-${key}"
+                value="${item[key]}"
+                style="width:80px; padding:4px 8px; border:1px solid #ccc;
+                       border-radius:6px; font-size:14px; text-align:right;" />
+            </div>
+          </div>
+        `).join("")}
+        <button onclick="saveEdit(${index})"
+          style="margin-top:6px; padding:8px; font-size:14px; background:#52796f;">
+          ✓ 儲存修改
+        </button>
+      </div>
+    `).join("");
+  }
+
+  function saveEdit(index) {
+    let history = JSON.parse(localStorage.getItem("expenseHistory")) || [];
+    let keys = ["lunch","dinner","snack","drink","transport","fun"];
+
+    keys.forEach(key => {
+      history[index][key] = Number(document.getElementById(`edit-${index}-${key}`).value) || 0;
+    });
+
+    history[index].total = keys.reduce((sum, key) => sum + history[index][key], 0);
+    localStorage.setItem("expenseHistory", JSON.stringify(history));
+    alert("修改成功！");
+    renderHistory();
+  }
+</script>
+</html>
